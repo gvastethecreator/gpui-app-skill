@@ -59,7 +59,7 @@ Default targets for a desktop GPUI app at 60 Hz, adjusted per project after a me
 ## Frame timing
 
 - Use an optimized build (`--release` or a profile with optimized dependencies and app). Debug GPUI is several times slower and distorts relative costs.
-- Quick check: `GPUI_MEASUREMENTS=1` prints `frame duration` per draw to stderr in recent upstream (Zed's docs still name it `ZED_MEASUREMENTS`; check the locked source).
+- GPUI 0.2.2 uses `ZED_MEASUREMENTS=1`. Set it before launch. The locked `gpui_util::measure` caches the flag on first use and prints `frame duration` to stderr. The dirty-frame closure in `window.rs` includes draw, present and arena cleanup. Present-only frames bypass it. On newer revisions check for `GPUI_MEASUREMENTS` in the linked utility crate and confirm a sample. The 0.2.2 package lacks the newer `profiler` feature.
 - Upstream also offers a `profiler` feature with a frame overlay (`Window::set_debug_frame_overlay_mode`) and per-view phase timing, an `inspector` feature (view caching is off while picking), and `bench-support` with `#[gpui::bench]` and a headless renderer; check the locked version. Benchmarks must not enable `test-support` or use `TestAppContext`.
 - Measure a burst on a visible, active window: fps = (draws − 1) / (last draw start − first draw start). Keep warm-up, captures, resizes and input outside the measured interval, and run one measurement at a time.
 - Report percentiles (p50/p95/p99) of draw time, input-to-submit and present-call time, not means alone. Interleave a frozen baseline binary and the candidate, at least two runs each, and compare ratios; one before/after pair is an observation, not a proven speedup. CPU percent misleads when a harness draws a fixed number of frames.

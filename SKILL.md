@@ -39,7 +39,7 @@ Load only the branch the task touches. Numbers in them were measured on one larg
 - [rendering-and-performance.md](references/rendering-and-performance.md): slow frames, idle CPU, views rebuilding, full refreshes, `.cached()`, `deferred`, heavy drawing, foreground stalls.
 - [layout-and-elements.md](references/layout-and-elements.md): flex layout bugs, popups and layering, `canvas` or custom `Element`, hitboxes, text, opacity, images, theme, multiple windows.
 - [lists.md](references/lists.md): collections beyond a few dozen rows; `uniform_list`, `list`/`ListState`, scrolling, drag reordering.
-- [animation-and-frame-pacing.md](references/animation-and-frame-pacing.md): any motion; choosing the frame driver, stop conditions, reduced motion.
+- [animation-and-frame-pacing.md](references/animation-and-frame-pacing.md): motion, frame ownership (`Entity<V>` vs `AnyView`), stop conditions and reduced motion.
 - [input-focus-actions.md](references/input-focus-actions.md): shortcuts, actions, key contexts, focus, mouse, hover and tooltips, drag and drop.
 - [testing-and-proof.md](references/testing-and-proof.md): choosing evidence; `#[gpui::test]`, `test-support`, capture harnesses, render counts, frame timing.
 - [build-times.md](references/build-times.md): slow or repeated builds, build profiles, Windows build failures.

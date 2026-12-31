@@ -4,7 +4,8 @@ Read when adding motion: spinners, meters, visualizers, playheads, transitions, 
 
 ## Choose the driver
 
-- **Declarative transition** (fade, slide, pulse with a fixed duration): `element.with_animation(id, Animation::new(duration).repeat().with_easing(..), |el, delta| ..)`. It requests frames for the view that renders it, so the enclosing view rebuilds every frame while it runs. Recent upstream versions honour `App::reduce_motion` here and offer `.with_max_fps(..)` and `.with_steps(n)` for throttled or stepped motion; check the locked `Animation`.
+- **Declarative transition** (fade, slide, pulse with a fixed duration): `element.with_animation(id, Animation::new(duration).with_easing(..), |el, delta| ..)`. Reserve `.repeat()` for intentional loops. It requests frames for the enclosing view while running. Check the locked `Animation` for `App::reduce_motion`, `.with_max_fps(..)` and `.with_steps(n)`.
+- **Reversal.** Retarget a reversible transition from its displayed value. Cancel obsolete completion work. Rapid open → close → open should preserve focus and leave only the last state active.
 - **Continuous, frame-synced motion** (meters, visualizers, fast playheads): a self-rescheduling `window.on_next_frame` loop owned by a small view. Each tick reads the source, notifies only when the reading changed, and reschedules only while something still moves.
 
   ```rust
@@ -16,7 +17,8 @@ Read when adding motion: spinners, meters, visualizers, playheads, transitions, 
   }
   ```
 
-- **`window.request_animation_frame()`** from inside `render` (or prepaint/paint): notifies the current view on the next frame. Simple, but it rebuilds that whole view each frame; call it only from the small view that owns the motion and only while the motion is fast. It needs a current view: called from an `on_next_frame` callback it panicked. Notify the entity there instead.
+- **`window.request_animation_frame()`** schedules a notification for the top of the rendered view stack. In GPUI 0.2.2, trace `current_view()` in `window.rs` and both `request_layout` paths in `view.rs`. A direct `Entity<V>` calls `render` before pushing its ID with `with_rendered_view`. A request there targets the enclosing view. An uncached `AnyView` pushes its ID first. A child can visibly redraw while its observers receive no notification.
+  - When observers need the new value, schedule one tick on the child via a weak handle, update it and notify on change. Count parent renders and child notifications separately. Stop when motion ends. Outside the render stack, requesting a frame this way can panic.
 - **Slow motion** (a playhead that moves a pixel every few hundred ms, a clock, a blinking cursor): sleep until the next visible change with `cx.spawn` + `background_executor().timer(..)`, then notify. Compute the delay from the pixel rate instead of redrawing at display rate; Zed blinks its cursor with a timer on its own entity, not with frames. Switch to frame-driven updates above roughly 30 px/s: a scrolling strip moved to `request_animation_frame` at that speed went from 4.95/11.8 to 3.88/4.8 ms draw (p50/p95).
 
 Avoid fixed-interval timers (`timer(33ms)` loops) for motion that must look smooth: timer ticks drift against the display refresh and judder. Measured: a 33 ms timer gave 22-24 fps with 61 of 70 intervals late; the same motion on `on_next_frame` ran at 60 fps for about 1.6 ms per frame. Compute positions from elapsed time, not from tick counts, so a late frame does not slow the motion.
@@ -36,7 +38,7 @@ Every frame request needs an explicit stop. Stop or throttle when:
 - The motion settled (value reached target, playback paused, no new data).
 - The window is minimized or hidden (`window.is_visible()`, `cx.observe_window_visibility`). Some forks also throttle inactive windows; windows that must animate in the background need that throttle disabled in their window options.
 - The content is clipped out of view (scrolled away, collapsed panel) or covered by a modal. Wake once when uncovered, with one shared short timer rather than one per view.
-- Reduced motion is on: draw the static state and request no frames. Check the platform or app setting (`cx.reduce_motion()` where the version has it).
+- Reduced motion turns off decorative frame requests. Show the current state immediately and redraw on real changes to progress, selection or status. Check the platform or app setting (`cx.reduce_motion()` where available).
 - A closed or exiting surface finished its exit animation; a closed surface starts in its absent state and requests nothing.
 - A long-running indicator (spinner during a long wait) has run for a few seconds: drop it to a lower rate (30 fps cut one spinner's CPU from 230 to 55 ms per second). Skipping draws inside a chained `on_next_frame` keeps cadence even but still wakes the UI thread on every refresh (60-144 times a second); sleeping with a timer until the next due refresh saves those wakeups but must be checked for judder. Measure whichever you pick.
 
